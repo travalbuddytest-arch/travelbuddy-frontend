@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarryParcel — Age Verification (18+ Platform)</title>
+  <link rel="icon" type="image/webp" href="../images/logo-icon.webp" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="register.css?v=20261011-18plus" />
+</head>
+<body>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main class="page-wrap">
+    <div class="card-wrap">
+      <header class="brand">
+        <a href="../index.html" class="brand-link" aria-label="CarryParcel home">
+          <img src="../images/logo-icon.webp" alt="" width="36" height="36" class="brand-icon">
+          <span class="brand-name">CarryParcel</span>
+        </a>
+      </header>
+
+      <section class="panel active" id="agePanel">
+        <header class="panel-header">
+          <h1 class="panel-title">Complete Age Verification</h1>
+          <p class="panel-sub">CarryParcel is strictly an 18+ platform. Please confirm your date of birth to activate your account.</p>
+        </header>
+
+        <form class="form" id="completeAgeForm">
+          <div class="field">
+            <label for="dateOfBirth">Date of Birth (18+ Only) *</label>
+            <input type="date" id="dateOfBirth" name="dateOfBirth" class="tb-input" required />
+            <span class="error-msg" id="dobError" role="alert"></span>
+          </div>
+
+          <div class="field" style="flex-direction:row; align-items:flex-start; gap:10px; margin: 16px 0;">
+            <input type="checkbox" id="ageDeclarationCheck" name="ageDeclarationCheck" style="width:18px; height:18px; margin-top:2px; cursor:pointer;" required />
+            <label for="ageDeclarationCheck" style="font-size:12.5px; color:#64748b; line-height:1.4; cursor:pointer;">
+              I confirm that I have completed 18 years of age and that the date of birth provided is accurate.
+            </label>
+          </div>
+
+          <button type="submit" class="btn-primary" id="submitAgeBtn">
+            <span class="btn-label">Activate Account</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="../shared/config.js"></script>
+  <script src="js/complete-age.js?v=20261011-18plus"></script>
+</body>
+</html>
