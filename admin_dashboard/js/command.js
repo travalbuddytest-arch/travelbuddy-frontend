@@ -49,7 +49,7 @@ function renderKPIs(s) {
     ['fa-circle-dot', 'Active Now', s.activeNow || 0, 'active-users'],
     ['fa-box', 'Parcels Today', s.parcelsToday || 0, 'parcels'],
     ['fa-truck-fast', 'Deliveries', s.activeDeliveries || 0, 'parcels'],
-    ['fa-indian-rupee-sign', 'Revenue', '₹' + ((s.platformRevenue || 0)/100).toLocaleString(), 'wallet'],
+    ['fa-indian-rupee-sign', 'Revenue', '₹' + (Number(s.platformRevenue || 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), 'wallet'],
     ['fa-triangle-exclamation', 'Issues', s.needsAttention || 0, 'incidents'],
   ];
 

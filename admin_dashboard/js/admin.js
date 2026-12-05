@@ -1044,7 +1044,7 @@ function renderRealDashboardData(data) {
     ['fa-circle-dot', 'Active Now', (stats.activeNow || 0).toLocaleString(), 'Live users', 'active-users'],
     ['fa-box', 'Parcels Today', (stats.parcelsToday || 0).toLocaleString(), (trends && trends.parcelsGrowth != null) ? `↑ ${trends.parcelsGrowth}% vs yesterday` : 'No data', 'parcels'],
     ['fa-truck-fast', 'Active Deliveries', (stats.activeDeliveries || 0).toLocaleString(), 'Currently moving', 'parcels'],
-    ['fa-indian-rupee-sign', 'Platform Revenue', `₹${(stats.platformRevenue || 0).toLocaleString()}`, (trends && trends.revenueGrowth != null) ? `↑ ${trends.revenueGrowth}% this month` : 'No data'],
+    ['fa-indian-rupee-sign', 'Platform Revenue', fmtMoney(stats.platformRevenue || 0), (trends && trends.revenueGrowth != null) ? `↑ ${trends.revenueGrowth}% this month` : 'No data'],
     ['fa-triangle-exclamation', 'Needs Attention', (stats.needsAttention || 0).toString(), (stats.needsAttention > 0) ? `${stats.needsAttention > 5 ? 'Critical issues' : 'Needs review'}` : 'All clear'],
   ];
   renderStatisticCards(kpiData);
