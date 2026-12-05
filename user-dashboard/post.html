@@ -483,6 +483,52 @@
                 </div>
               </div>
 
+              <!-- Mandatory Live Parcel Photo Evidence Section (Max 3 Photos) -->
+              <div class="tb-panel" style="margin-bottom: 20px; background: #F8FAFC; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px;">
+                <div class="tb-panel-head" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                  <div class="tb-panel-title">
+                    <h4 style="margin: 0; font-size: 15px; color: var(--tb-navy);"><i class="fa-solid fa-camera"></i> Mandatory Live Parcel Evidence *</h4>
+                    <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--tb-text-muted);">Capture 1 to 3 live photos of the packed parcel and select its condition.</p>
+                  </div>
+                  <span id="postingPhotoCounterBadge" class="tb-badge" style="background:#e0f2fe; color:#0369a1; font-weight:700; font-size:12px;">0/3 photos</span>
+                </div>
+
+                <div class="field" style="margin-bottom: 16px;">
+                  <label for="stepPackagingCondition" style="font-weight: 600; font-size: 13px;">Packaging Condition *</label>
+                  <select id="stepPackagingCondition" class="tb-select" required>
+                    <option value="good" selected>Good / Properly packed</option>
+                    <option value="slightly_damaged">Packaging slightly damaged</option>
+                    <option value="visibly_damaged">Packaging visibly damaged</option>
+                  </select>
+                </div>
+
+                <div class="field" style="margin-bottom: 16px;">
+                  <label for="stepPackagingNote" style="font-weight: 600; font-size: 13px;">Packaging Note (Optional)</label>
+                  <input type="text" id="stepPackagingNote" class="tb-input" placeholder="e.g. Fragile glass inside, double wrapped" />
+                </div>
+
+                <!-- Multi-Photo Gallery Preview Grid -->
+                <div id="postingPhotoGalleryGrid" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px;"></div>
+
+                <!-- Live Camera Component -->
+                <div id="postingPhotoArea" style="text-align: center; padding: 16px; border: 2px dashed #cbd5e1; border-radius: 12px; background: #fff;">
+                  <video id="postingCameraVideo" autoplay playsinline style="display:none; width:100%; max-height:240px; border-radius:8px; object-fit:cover; margin-bottom:10px;"></video>
+                  <canvas id="postingCameraCanvas" style="display:none;"></canvas>
+
+                  <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+                    <button type="button" class="btn-secondary" id="startPostingCameraBtn" style="font-size:13px;">
+                      <i class="fa-solid fa-camera"></i> <span id="cameraBtnText">Capture Live Photo (Slot 1)</span>
+                    </button>
+                    <button type="button" class="btn-primary" id="capturePostingPhotoBtn" style="display:none; font-size:13px; background:#16a34a; border-color:#16a34a;">
+                      <i class="fa-solid fa-circle-dot"></i> Take Photo
+                    </button>
+                    <button type="button" class="btn-ghost" id="cancelPostingCameraBtn" style="display:none; font-size:13px;">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <div class="field" style="flex-direction:row; align-items:flex-start; gap:12px; margin: 20px 0;">
                 <input type="checkbox" id="termsAgreeCheck" style="width:20px; height:20px; cursor:pointer; margin-top: 2px;" required />
                 <label for="termsAgreeCheck" style="font-size:13px; color:var(--tb-text-muted); cursor:pointer; line-height: 1.5;">

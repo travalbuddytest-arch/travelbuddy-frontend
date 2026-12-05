@@ -258,6 +258,15 @@ async function openDrawer(parcelId) {
   try {
     const data = await api(`/api/admin/parcels/detail/${parcelId}`);
     modalCache = data;
+
+    // Fetch Evidence
+    try {
+      const evData = await api(`/api/parcels/admin/parcels/${parcelId}/evidence`);
+      modalCache.evidence = evData.evidenceHistory || [];
+    } catch(evErr) {
+      modalCache.evidence = [];
+    }
+
     const p = data.parcel;
     const txns = data.walletTransactions || [];
     if (title) title.textContent = `Parcel ${p.orderId || ''}`;
@@ -318,6 +327,42 @@ function renderDrawerContent(p, txns) {
     <div class="pc-detail-grid">
       <div class="pc-detail-row"><span>Sender</span><a href="javascript:void(0)" onclick="window.fetchUserDetail('${sender._id}')">${esc(senderName)}</a></div>
       <div class="pc-detail-row"><span>Traveler</span>${traveler._id ? `<a href="javascript:void(0)" onclick="window.fetchUserDetail('${traveler._id}')">${esc(travelerName)}</a>` : '—'}</div>
+    </div>
+  </div>`;
+
+  // Parcel Photo Evidence Side-by-Side Verification
+  const evidenceList = (modalCache && modalCache.evidence) || [];
+  const postingEv = evidenceList.find(e => e.evidenceType === 'PARCEL_POSTING_PHOTO' && e.status === 'active');
+  const deliveryEv = evidenceList.find(e => e.evidenceType === 'PARCEL_DELIVERY_PHOTO' && e.status === 'active');
+
+  h += `<div class="pc-drawer-section"><h4>Parcel Evidence &amp; Verification</h4>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:8px;">
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px;">
+        <strong style="font-size:12px; display:block; color:#1e293b; margin-bottom:6px;"><i class="fa-solid fa-box"></i> Posting Evidence (Sender)</strong>
+        ${postingEv ? `
+          <a href="${postingEv.viewUrl}" target="_blank">
+            <img src="${postingEv.viewUrl}" alt="Posting Evidence" style="width:100%; max-height:120px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;" />
+          </a>
+          <div style="font-size:11px; color:#64748b; margin-top:6px;">
+            <div>Condition: <strong>${postingEv.condition}</strong></div>
+            <div>Uploaded: ${fmtDateTime(postingEv.uploadedAt)}</div>
+            <div>Checksum: <code style="font-size:9px;">${postingEv.checksum.slice(0, 10)}...</code></div>
+          </div>
+        ` : '<div style="font-size:11px; color:#94a3b8; padding:20px 0; text-align:center;">No posting photo uploaded</div>'}
+      </div>
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px;">
+        <strong style="font-size:12px; display:block; color:#1e293b; margin-bottom:6px;"><i class="fa-solid fa-circle-check"></i> Delivery Proof (Traveler)</strong>
+        ${deliveryEv ? `
+          <a href="${deliveryEv.viewUrl}" target="_blank">
+            <img src="${deliveryEv.viewUrl}" alt="Delivery Proof" style="width:100%; max-height:120px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;" />
+          </a>
+          <div style="font-size:11px; color:#64748b; margin-top:6px;">
+            <div>Condition: <strong>${deliveryEv.condition}</strong></div>
+            <div>Uploaded: ${fmtDateTime(deliveryEv.uploadedAt)}</div>
+            <div>Checksum: <code style="font-size:9px;">${deliveryEv.checksum.slice(0, 10)}...</code></div>
+          </div>
+        ` : '<div style="font-size:11px; color:#94a3b8; padding:20px 0; text-align:center;">Delivery proof pending</div>'}
+      </div>
     </div>
   </div>`;
 

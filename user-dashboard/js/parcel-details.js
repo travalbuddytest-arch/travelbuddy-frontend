@@ -315,6 +315,66 @@
     }
   }
 
+  // ── Parcel Photo Evidence & Camera Integration ──────────────────────────
+  async function loadParcelEvidence(parcelId) {
+    const postingGallery = ui('postingEvidenceGallery');
+    const deliveryGallery = ui('deliveryEvidenceGallery');
+    const postingBadge = ui('postingConditionBadge');
+    const deliveryBadge = ui('deliveryConditionBadge');
+    const postingTime = ui('postingCaptureTime');
+    const postingNote = ui('postingSenderNote');
+    const deliveryTime = ui('deliveryCaptureTime');
+    const deliveryNote = ui('deliveryTravelerNote');
+
+    if (!postingGallery || !deliveryGallery) return;
+
+    try {
+      const res = await fetch(`${API_ORIGIN}/api/parcels/${encodeURIComponent(parcelId)}/evidence`, {
+        headers: authHeaders()
+      });
+      if (!res.ok) {
+        postingGallery.innerHTML = '<span style="font-size:12px; color:var(--text-faint);">No posting evidence available</span>';
+        deliveryGallery.innerHTML = '<span style="font-size:12px; color:var(--text-faint);">No delivery evidence available</span>';
+        return;
+      }
+
+      const data = await res.json();
+
+      // Render Posting Evidence (up to 3 photos)
+      if (data.postingEvidence && data.postingEvidence.length > 0) {
+        const first = data.postingEvidence[0];
+        if (postingBadge) postingBadge.textContent = `Condition: ${(first.condition || 'good').replace('_', ' ')}`;
+        if (postingTime) postingTime.textContent = `Captured: ${formatDateTime(first.uploadedAt)} (${data.postingEvidence.length}/3 photos)`;
+        if (postingNote) postingNote.textContent = `Note: ${first.note || 'None'}`;
+        postingGallery.innerHTML = data.postingEvidence.map((p, idx) => `
+          <a href="${p.viewUrl}" target="_blank" style="display:inline-block; border-radius:8px; overflow:hidden; border:2px solid #3b82f6;" title="Posting Photo ${idx + 1}">
+            <img src="${p.thumbnailUrl || p.viewUrl}" alt="Posting Photo ${idx + 1}" style="width:110px; height:85px; object-fit:cover; display:block;" />
+          </a>
+        `).join('');
+      } else {
+        postingGallery.innerHTML = '<span style="font-size:12px; color:var(--text-faint);">Posting photo pending</span>';
+      }
+
+      // Render Delivery Evidence (up to 3 photos)
+      if (data.deliveryEvidence && data.deliveryEvidence.length > 0) {
+        const first = data.deliveryEvidence[0];
+        if (deliveryBadge) deliveryBadge.textContent = `Condition: ${(first.condition || 'good').replace('_', ' ')}`;
+        if (deliveryTime) deliveryTime.textContent = `Delivered: ${formatDateTime(first.uploadedAt)} (${data.deliveryEvidence.length}/3 photos)`;
+        if (deliveryNote) deliveryNote.textContent = `Note: ${first.note || 'None'}`;
+        deliveryGallery.innerHTML = data.deliveryEvidence.map((d, idx) => `
+          <a href="${d.viewUrl}" target="_blank" style="display:inline-block; border-radius:8px; overflow:hidden; border:2px solid #22c55e;" title="Delivery Photo ${idx + 1}">
+            <img src="${d.thumbnailUrl || d.viewUrl}" alt="Delivery Photo ${idx + 1}" style="width:110px; height:85px; object-fit:cover; display:block;" />
+          </a>
+        `).join('');
+      } else {
+        deliveryGallery.innerHTML = '<span style="font-size:12px; color:var(--text-faint);">Delivery evidence pending</span>';
+      }
+
+    } catch (err) {
+      console.error('Failed to load parcel evidence:', err);
+    }
+  }
+
   function showError(msg) {
     if (detailsLoading()) detailsLoading().classList.add('hidden');
     if (detailsShell()) detailsShell().classList.add('hidden');
@@ -335,6 +395,8 @@
         window.TravelBuddySkeleton.hide('#detailsShell');
     }
     if (detailsShell()) detailsShell().classList.remove('hidden');
+
+    loadParcelEvidence(p._id || p.id);
 
     const isSender = p.role === 'sender';
 
@@ -1665,6 +1727,21 @@
     }
 
     try {
+      if (type === 'delivery') {
+        try {
+          const evRes = await fetch(`${API_ORIGIN}/api/parcels/${encodeURIComponent(parcelId)}/evidence`, { headers: authHeaders() });
+          const evData = await evRes.json();
+          if (!evData.deliveryEvidence || evData.deliveryEvidence.length === 0) {
+            window.showToast('Mandatory delivery photo evidence is required before scanning QR code.', 'warning');
+            const deliveryModal = ui('deliveryPhotoModal');
+            if (deliveryModal) deliveryModal.style.display = 'flex';
+            return;
+          }
+        } catch (evErr) {
+          console.warn('Evidence check warning:', evErr);
+        }
+      }
+
       window.showToast('Opening camera...', 'info');
       
       const qrToken = await window.CarryParcel.QRScanner.startScan();
@@ -2015,6 +2092,216 @@
       updateStarUI(0);
     }
   });
+
+  // ── Delivery Camera Modal Wiring (Max 3 Photos) ───────────────────────────
+  const deliveryPhotoModal = ui('deliveryPhotoModal');
+  const closeDeliveryPhotoModalBtn = ui('closeDeliveryPhotoModalBtn');
+  const cancelDeliveryPhotoBtn = ui('cancelDeliveryPhotoBtn');
+  const startDeliveryCameraBtn = ui('startDeliveryCameraBtn');
+  const captureDeliveryPhotoBtn = ui('captureDeliveryPhotoBtn');
+  const cancelDeliveryCameraBtn = ui('cancelDeliveryCameraBtn');
+  const submitDeliveryPhotoBtn = ui('submitDeliveryPhotoBtn');
+  const deliveryCameraVideo = ui('deliveryCameraVideo');
+  const deliveryCameraCanvas = ui('deliveryCameraCanvas');
+  const deliveryPhotoGalleryGrid = ui('deliveryPhotoGalleryGrid');
+  const deliveryPhotoCounterBadge = ui('deliveryPhotoCounterBadge');
+  const deliveryCameraBtnText = ui('deliveryCameraBtnText');
+  const deliveryConditionSelect = ui('deliveryConditionSelect');
+  const deliveryNoteInput = ui('deliveryNoteInput');
+
+  let deliveryCameraStream = null;
+  let capturedDeliveryBlobs = []; // Array of Blobs up to 3 max
+
+  function updateDeliveryPhotoUI() {
+    const count = capturedDeliveryBlobs.length;
+    if (deliveryPhotoCounterBadge) {
+      deliveryPhotoCounterBadge.textContent = `${count}/3 photos`;
+      deliveryPhotoCounterBadge.style.background = count > 0 ? '#dcfce7' : '#e0f2fe';
+      deliveryPhotoCounterBadge.style.color = count > 0 ? '#15803d' : '#0369a1';
+    }
+
+    if (deliveryCameraBtnText) {
+      deliveryCameraBtnText.textContent = count === 0 ? 'Start Camera (Slot 1)' : `Add Photo (${count + 1}/3)`;
+    }
+
+    if (startDeliveryCameraBtn) {
+      startDeliveryCameraBtn.style.display = count >= 3 ? 'none' : 'inline-flex';
+    }
+
+    if (submitDeliveryPhotoBtn) {
+      submitDeliveryPhotoBtn.disabled = count === 0;
+    }
+
+    renderDeliveryGallery();
+  }
+
+  function renderDeliveryGallery() {
+    if (!deliveryPhotoGalleryGrid) return;
+    deliveryPhotoGalleryGrid.innerHTML = '';
+
+    capturedDeliveryBlobs.forEach((blob, idx) => {
+      const url = URL.createObjectURL(blob);
+      const card = document.createElement('div');
+      card.style.cssText = 'position:relative; width:100px; height:80px; border-radius:8px; border:2px solid #22c55e; overflow:visible; background:#fff;';
+
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = `Delivery Photo ${idx + 1}`;
+      img.style.cssText = 'width:100%; height:100%; object-fit:cover; border-radius:6px;';
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.innerHTML = '&times;';
+      removeBtn.title = 'Remove photo';
+      removeBtn.style.cssText = 'position:absolute; top:-8px; right:-8px; background:#ef4444; color:#fff; border:none; border-radius:50%; width:22px; height:22px; font-size:14px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,0.2); z-index:10;';
+
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        capturedDeliveryBlobs.splice(idx, 1);
+        updateDeliveryPhotoUI();
+      });
+
+      card.appendChild(img);
+      card.appendChild(removeBtn);
+      deliveryPhotoGalleryGrid.appendChild(card);
+    });
+  }
+
+  async function startDeliveryCamera() {
+    if (capturedDeliveryBlobs.length >= 3) {
+      window.showToast('Maximum 3 delivery photos reached.', 'warning');
+      return;
+    }
+    try {
+      deliveryCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      if (deliveryCameraVideo) {
+        deliveryCameraVideo.srcObject = deliveryCameraStream;
+        deliveryCameraVideo.style.display = 'block';
+      }
+      if (startDeliveryCameraBtn) startDeliveryCameraBtn.style.display = 'none';
+      if (captureDeliveryPhotoBtn) captureDeliveryPhotoBtn.style.display = 'inline-flex';
+      if (cancelDeliveryCameraBtn) cancelDeliveryCameraBtn.style.display = 'inline-flex';
+    } catch (err) {
+      console.error('Delivery camera error:', err);
+      window.showToast('Could not access camera for delivery evidence.', 'error');
+    }
+  }
+
+  function stopDeliveryCamera() {
+    if (deliveryCameraStream) {
+      deliveryCameraStream.getTracks().forEach(track => track.stop());
+      deliveryCameraStream = null;
+    }
+    if (deliveryCameraVideo) deliveryCameraVideo.style.display = 'none';
+    if (captureDeliveryPhotoBtn) captureDeliveryPhotoBtn.style.display = 'none';
+    if (cancelDeliveryCameraBtn) cancelDeliveryCameraBtn.style.display = 'none';
+    updateDeliveryPhotoUI();
+  }
+
+  function captureDeliveryPhoto() {
+    if (!deliveryCameraStream) return;
+    const width = deliveryCameraVideo.videoWidth || 640;
+    const height = deliveryCameraVideo.videoHeight || 480;
+    deliveryCameraCanvas.width = width;
+    deliveryCameraCanvas.height = height;
+
+    const ctx = deliveryCameraCanvas.getContext('2d');
+    ctx.drawImage(deliveryCameraVideo, 0, 0, width, height);
+
+    deliveryCameraCanvas.toBlob((blob) => {
+      if (blob) {
+        capturedDeliveryBlobs.push(blob);
+      }
+      stopDeliveryCamera();
+    }, 'image/jpeg', 0.85);
+  }
+
+  function closeDeliveryModal() {
+    stopDeliveryCamera();
+    if (deliveryPhotoModal) deliveryPhotoModal.style.display = 'none';
+  }
+
+  if (closeDeliveryPhotoModalBtn) closeDeliveryPhotoModalBtn.addEventListener('click', closeDeliveryModal);
+  if (cancelDeliveryPhotoBtn) cancelDeliveryPhotoBtn.addEventListener('click', closeDeliveryModal);
+  if (startDeliveryCameraBtn) startDeliveryCameraBtn.addEventListener('click', startDeliveryCamera);
+  if (captureDeliveryPhotoBtn) captureDeliveryPhotoBtn.addEventListener('click', captureDeliveryPhoto);
+  if (cancelDeliveryCameraBtn) cancelDeliveryCameraBtn.addEventListener('click', stopDeliveryCamera);
+
+  if (submitDeliveryPhotoBtn) {
+    submitDeliveryPhotoBtn.addEventListener('click', async () => {
+      if (!capturedDeliveryBlobs || capturedDeliveryBlobs.length === 0 || !parcelData) return;
+
+      setButtonLoading(submitDeliveryPhotoBtn, true, 'Uploading...');
+
+      try {
+        const formData = new FormData();
+        capturedDeliveryBlobs.forEach((blob, idx) => {
+          formData.append('photos', blob, `delivery_proof_${idx + 1}.jpg`);
+        });
+        formData.append('evidenceType', 'PARCEL_DELIVERY_PHOTO');
+        formData.append('condition', deliveryConditionSelect ? deliveryConditionSelect.value : 'good_condition');
+        formData.append('note', deliveryNoteInput ? deliveryNoteInput.value.trim() : '');
+
+        const res = await fetch(`${API_ORIGIN}/api/parcels/${encodeURIComponent(parcelData._id || parcelData.id)}/evidence/upload`, {
+          method: 'POST',
+          headers: {
+            'Authorization': authHeaders()['Authorization']
+          },
+          body: formData
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          window.showToast(data.error || 'Failed to upload delivery photo evidence.', 'error');
+          return;
+        }
+
+        window.showToast('Delivery photo proof uploaded successfully! Proceeding with verification...', 'success');
+        closeDeliveryModal();
+        loadParcelEvidence(parcelData._id || parcelData.id);
+
+      } catch (err) {
+        console.error(err);
+        window.showToast('Network error while uploading delivery evidence.', 'error');
+      } finally {
+        setButtonLoading(submitDeliveryPhotoBtn, false);
+      }
+    });
+  }
+
+      try {
+        const formData = new FormData();
+        formData.append('photo', capturedDeliveryBlob, 'delivery_proof.jpg');
+        formData.append('evidenceType', 'PARCEL_DELIVERY_PHOTO');
+        formData.append('condition', deliveryConditionSelect ? deliveryConditionSelect.value : 'good_condition');
+        formData.append('note', deliveryNoteInput ? deliveryNoteInput.value.trim() : '');
+
+        const res = await fetch(`${API_ORIGIN}/api/parcels/${encodeURIComponent(parcelData._id || parcelData.id)}/evidence/upload`, {
+          method: 'POST',
+          headers: {
+            'Authorization': authHeaders()['Authorization']
+          },
+          body: formData
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          window.showToast(data.error || 'Failed to upload delivery photo evidence.', 'error');
+          return;
+        }
+
+        window.showToast('Delivery photo proof uploaded successfully! Proceeding with verification...', 'success');
+        closeDeliveryModal();
+        loadParcelEvidence(parcelData._id || parcelData.id);
+
+      } catch (err) {
+        console.error(err);
+        window.showToast('Network error while uploading delivery evidence.', 'error');
+      } finally {
+        setButtonLoading(submitDeliveryPhotoBtn, false);
+      }
+    });
+  }
 
   document.addEventListener('travelbuddy:notification', (e) => {
     const notificationParcelId = e.detail?.parcelId || e.detail?.relatedParcel;

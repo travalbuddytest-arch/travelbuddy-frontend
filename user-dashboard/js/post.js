@@ -35,7 +35,126 @@
   const stepPrice = document.getElementById('stepPrice');
   const termsAgreeCheck = document.getElementById('termsAgreeCheck');
 
-  // Wallet and Fee elements
+  // Camera & Photo Evidence Elements (Max 3 Photos)
+  const startPostingCameraBtn = document.getElementById('startPostingCameraBtn');
+  const capturePostingPhotoBtn = document.getElementById('capturePostingPhotoBtn');
+  const cancelPostingCameraBtn = document.getElementById('cancelPostingCameraBtn');
+  const postingCameraVideo = document.getElementById('postingCameraVideo');
+  const postingCameraCanvas = document.getElementById('postingCameraCanvas');
+  const postingPhotoGalleryGrid = document.getElementById('postingPhotoGalleryGrid');
+  const postingPhotoCounterBadge = document.getElementById('postingPhotoCounterBadge');
+  const cameraBtnText = document.getElementById('cameraBtnText');
+  const stepPackagingCondition = document.getElementById('stepPackagingCondition');
+  const stepPackagingNote = document.getElementById('stepPackagingNote');
+
+  let postingCameraStream = null;
+  let capturedPostingBlobs = []; // Array of Blobs up to 3 max
+
+  function updatePostingPhotoUI() {
+    const count = capturedPostingBlobs.length;
+    if (postingPhotoCounterBadge) {
+      postingPhotoCounterBadge.textContent = `${count}/3 photos`;
+      postingPhotoCounterBadge.style.background = count > 0 ? '#dcfce7' : '#e0f2fe';
+      postingPhotoCounterBadge.style.color = count > 0 ? '#15803d' : '#0369a1';
+    }
+
+    if (cameraBtnText) {
+      cameraBtnText.textContent = count === 0 ? 'Capture Live Photo (Slot 1)' : `Add Photo (${count + 1}/3)`;
+    }
+
+    if (startPostingCameraBtn) {
+      if (count >= 3) {
+        startPostingCameraBtn.style.display = 'none';
+      } else {
+        startPostingCameraBtn.style.display = 'inline-flex';
+      }
+    }
+
+    renderPostingGallery();
+  }
+
+  function renderPostingGallery() {
+    if (!postingPhotoGalleryGrid) return;
+    postingPhotoGalleryGrid.innerHTML = '';
+
+    capturedPostingBlobs.forEach((blob, idx) => {
+      const url = URL.createObjectURL(blob);
+      const card = document.createElement('div');
+      card.style.cssText = 'position:relative; width:100px; height:80px; border-radius:8px; border:2px solid #3b82f6; overflow:visible; background:#fff;';
+
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = `Photo ${idx + 1}`;
+      img.style.cssText = 'width:100%; height:100%; object-fit:cover; border-radius:6px;';
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.innerHTML = '&times;';
+      removeBtn.title = 'Remove photo';
+      removeBtn.style.cssText = 'position:absolute; top:-8px; right:-8px; background:#ef4444; color:#fff; border:none; border-radius:50%; width:22px; height:22px; font-size:14px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(0,0,0,0.2); z-index:10;';
+
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        capturedPostingBlobs.splice(idx, 1);
+        updatePostingPhotoUI();
+      });
+
+      card.appendChild(img);
+      card.appendChild(removeBtn);
+      postingPhotoGalleryGrid.appendChild(card);
+    });
+  }
+
+  async function startPostingCamera() {
+    if (capturedPostingBlobs.length >= 3) {
+      window.showToast('Maximum 3 photos reached.', 'warning');
+      return;
+    }
+    try {
+      postingCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      postingCameraVideo.srcObject = postingCameraStream;
+      postingCameraVideo.style.display = 'block';
+      startPostingCameraBtn.style.display = 'none';
+      capturePostingPhotoBtn.style.display = 'inline-flex';
+      if (cancelPostingCameraBtn) cancelPostingCameraBtn.style.display = 'inline-flex';
+    } catch (err) {
+      console.error('Camera access error:', err);
+      window.showToast('Could not access camera. Please allow camera permissions.', 'error');
+    }
+  }
+
+  function stopPostingCamera() {
+    if (postingCameraStream) {
+      postingCameraStream.getTracks().forEach(track => track.stop());
+      postingCameraStream = null;
+    }
+    postingCameraVideo.style.display = 'none';
+    capturePostingPhotoBtn.style.display = 'none';
+    if (cancelPostingCameraBtn) cancelPostingCameraBtn.style.display = 'none';
+    updatePostingPhotoUI();
+  }
+
+  function capturePostingPhoto() {
+    if (!postingCameraStream) return;
+    const width = postingCameraVideo.videoWidth || 640;
+    const height = postingCameraVideo.videoHeight || 480;
+    postingCameraCanvas.width = width;
+    postingCameraCanvas.height = height;
+
+    const ctx = postingCameraCanvas.getContext('2d');
+    ctx.drawImage(postingCameraVideo, 0, 0, width, height);
+
+    postingCameraCanvas.toBlob((blob) => {
+      if (blob) {
+        capturedPostingBlobs.push(blob);
+      }
+      stopPostingCamera();
+    }, 'image/jpeg', 0.85);
+  }
+
+  if (startPostingCameraBtn) startPostingCameraBtn.addEventListener('click', startPostingCamera);
+  if (capturePostingPhotoBtn) capturePostingPhotoBtn.addEventListener('click', capturePostingPhoto);
+  if (cancelPostingCameraBtn) cancelPostingCameraBtn.addEventListener('click', stopPostingCamera);
   const freePostNotice = document.getElementById('freePostNotice');
   const walletPaymentStatus = document.getElementById('walletPaymentStatus');
   const postWalletBalance = document.getElementById('postWalletBalance');
@@ -373,6 +492,12 @@
         return;
       }
 
+      if (!editParcelId && (!capturedPostingBlobs || capturedPostingBlobs.length === 0)) {
+        window.showToast('Please capture at least 1 live photo of the parcel before publishing.', 'warning');
+        if (startPostingCameraBtn) startPostingCameraBtn.focus();
+        return;
+      }
+
       window.TravelBuddy.FormLock(form, true, { loadingText: editParcelId ? 'Saving...' : 'Publishing...' });
 
       const from = stepFromCity.value.trim();
@@ -428,9 +553,36 @@
           return;
         }
 
+        const newId = data.parcel?._id || data.parcel?.id;
+
+        // Upload live camera photo evidence if available (up to 3 photos)
+        if (!editParcelId && newId && capturedPostingBlobs.length > 0) {
+          try {
+            const formData = new FormData();
+            capturedPostingBlobs.forEach((blob, idx) => {
+              formData.append('photos', blob, `parcel_posting_${idx + 1}.jpg`);
+            });
+            formData.append('evidenceType', 'PARCEL_POSTING_PHOTO');
+            formData.append('condition', stepPackagingCondition?.value || 'good');
+            formData.append('note', stepPackagingNote?.value || '');
+
+            const evRes = await fetch(`${API_ORIGIN}/api/parcels/${encodeURIComponent(newId)}/evidence/upload`, {
+              method: 'POST',
+              headers: {
+                'Authorization': authHeaders()['Authorization']
+              },
+              body: formData
+            });
+            if (!evRes.ok) {
+              console.warn('Evidence photo upload warning:', await evRes.text());
+            }
+          } catch (evErr) {
+            console.error('Evidence upload error:', evErr);
+          }
+        }
+
         window.showToast(data.message || (editParcelId ? 'Parcel updated successfully.' : 'Parcel posted successfully! Redirecting to tracking...'), 'success');
 
-        const newId = data.parcel?._id || data.parcel?.id;
         if (!editParcelId && data.recommendations && data.recommendations.length > 0) {
           renderRecommendations(data.recommendations);
         }

@@ -92,4 +92,132 @@
     });
   }
 
+  // ── Account Deletion & Readiness Checklist Flow ─────────────────────────
+  const openDeleteAccountBtn = document.getElementById('openDeleteAccountBtn');
+  const deleteAccountModal = document.getElementById('deleteAccountModal');
+  const closeDeleteModalBtn = document.getElementById('closeDeleteModalBtn');
+  const cancelDeleteModalBtn = document.getElementById('cancelDeleteModalBtn');
+  const deletionReadinessLoading = document.getElementById('deletionReadinessLoading');
+  const deletionReadinessContent = document.getElementById('deletionReadinessContent');
+  const deletionBlockersAlert = document.getElementById('deletionBlockersAlert');
+  const deletionReadyNotice = document.getElementById('deletionReadyNotice');
+  const requiredActionsList = document.getElementById('requiredActionsList');
+  const submitDeleteAccountBtn = document.getElementById('submitDeleteAccountBtn');
+  const deleteConfirmPassword = document.getElementById('deleteConfirmPassword');
+  const deleteConfirmText = document.getElementById('deleteConfirmText');
+  const localReauthBox = document.getElementById('localReauthBox');
+  const googleReauthBox = document.getElementById('googleReauthBox');
+
+  let currentReadiness = null;
+
+  async function loadDeletionReadiness() {
+    if (!deleteAccountModal) return;
+    deletionReadinessLoading.style.display = 'block';
+    deletionReadinessContent.style.display = 'none';
+
+    try {
+      const res = await fetch(`${API_ORIGIN}/api/account/deletion/readiness`, {
+        headers: authHeaders()
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        window.showToast(data.error || 'Failed to load account deletion readiness.', 'error');
+        return;
+      }
+
+      currentReadiness = data.readiness;
+      renderReadinessUI(data.readiness);
+    } catch (err) {
+      console.error(err);
+      window.showToast('Could not reach server to evaluate deletion readiness.', 'error');
+    } finally {
+      deletionReadinessLoading.style.display = 'none';
+      deletionReadinessContent.style.display = 'block';
+    }
+  }
+
+  function renderReadinessUI(readiness) {
+    const { isReadyForDeletion, checklist } = readiness;
+    requiredActionsList.innerHTML = '';
+
+    if (!isReadyForDeletion && checklist.requiredUserActions.length > 0) {
+      checklist.requiredUserActions.forEach(action => {
+        const li = document.createElement('li');
+        li.textContent = action;
+        requiredActionsList.appendChild(li);
+      });
+      deletionBlockersAlert.style.display = 'block';
+      deletionReadyNotice.style.display = 'none';
+      submitDeleteAccountBtn.disabled = true;
+    } else {
+      deletionBlockersAlert.style.display = 'none';
+      deletionReadyNotice.style.display = 'block';
+      submitDeleteAccountBtn.disabled = false;
+    }
+
+    // Check current user auth provider
+    const user = window.TravelBuddy.getCurrentUser ? window.TravelBuddy.getCurrentUser() : null;
+    if (user && user.authProvider === 'google') {
+      localReauthBox.style.display = 'none';
+      googleReauthBox.style.display = 'block';
+    } else {
+      localReauthBox.style.display = 'block';
+      googleReauthBox.style.display = 'none';
+    }
+  }
+
+  if (openDeleteAccountBtn) {
+    openDeleteAccountBtn.addEventListener('click', () => {
+      deleteAccountModal.style.display = 'flex';
+      loadDeletionReadiness();
+    });
+  }
+
+  function closeDeleteModal() {
+    if (deleteAccountModal) deleteAccountModal.style.display = 'none';
+  }
+
+  if (closeDeleteModalBtn) closeDeleteModalBtn.addEventListener('click', closeDeleteModal);
+  if (cancelDeleteModalBtn) cancelDeleteModalBtn.addEventListener('click', closeDeleteModal);
+
+  if (submitDeleteAccountBtn) {
+    submitDeleteAccountBtn.addEventListener('click', async () => {
+      const password = deleteConfirmPassword ? deleteConfirmPassword.value : '';
+      const confirmationText = deleteConfirmText ? deleteConfirmText.value.trim() : '';
+
+      if (submitDeleteAccountBtn.disabled) return;
+
+      if (!confirm('ARE YOU ABSOLUTELY SURE? This operation is permanent and irreversible.')) {
+        return;
+      }
+
+      setButtonLoading(submitDeleteAccountBtn, true, 'Deleting Account...');
+
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/account/deletion/confirm`, {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ password, confirmationText })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          window.showToast(data.error || 'Failed to complete account deletion.', 'error');
+          return;
+        }
+
+        window.showToast('Account deleted successfully. Logging out...', 'success');
+        setTimeout(() => {
+          window.location.href = '../index.html';
+        }, 1500);
+      } catch (err) {
+        console.error(err);
+        window.showToast('Network error while deleting account.', 'error');
+      } finally {
+        setButtonLoading(submitDeleteAccountBtn, false);
+      }
+    });
+  }
+
 })();
+
