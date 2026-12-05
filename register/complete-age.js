@@ -5,8 +5,76 @@
   const toast = document.getElementById('toast');
   const completeAgeForm = document.getElementById('completeAgeForm');
   const dateOfBirthInput = document.getElementById('dateOfBirth');
+  const calculatedAgeDisplay = document.getElementById('calculatedAgeDisplay');
+  const toggleDobDisplayBtn = document.getElementById('toggleDobDisplayBtn');
+  const dobToggleLabel = document.getElementById('dobToggleLabel');
+  const dobToggleIcon = document.getElementById('dobToggleIcon');
   const ageDeclarationCheck = document.getElementById('ageDeclarationCheck');
   const submitAgeBtn = document.getElementById('submitAgeBtn');
+
+  let isShowingAgeMode = true;
+
+  function calculateAgeYears(dobStr) {
+    if (!dobStr) return null;
+    const dob = new Date(dobStr);
+    if (isNaN(dob.getTime())) return null;
+    const now = new Date();
+    let age = now.getFullYear() - dob.getFullYear();
+    const monthDiff = now.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < dob.getDate())) age--;
+    return age;
+  }
+
+  function updateDobDisplay() {
+    if (!dateOfBirthInput || !calculatedAgeDisplay) return;
+    const dobVal = dateOfBirthInput.value;
+    if (!dobVal) {
+      if (toggleDobDisplayBtn) toggleDobDisplayBtn.style.display = 'none';
+      calculatedAgeDisplay.style.display = 'none';
+      dateOfBirthInput.style.display = 'block';
+      return;
+    }
+
+    const age = calculateAgeYears(dobVal);
+    if (age === null) return;
+
+    if (toggleDobDisplayBtn) toggleDobDisplayBtn.style.display = 'inline-flex';
+
+    if (isShowingAgeMode) {
+      calculatedAgeDisplay.value = `${age} years old (${dobVal})`;
+      calculatedAgeDisplay.style.display = 'block';
+      dateOfBirthInput.style.display = 'none';
+      if (dobToggleLabel) dobToggleLabel.textContent = 'Show Date';
+      if (dobToggleIcon) dobToggleIcon.className = 'fa-solid fa-calendar';
+    } else {
+      calculatedAgeDisplay.style.display = 'none';
+      dateOfBirthInput.style.display = 'block';
+      if (dobToggleLabel) dobToggleLabel.textContent = 'Show Age';
+      if (dobToggleIcon) dobToggleIcon.className = 'fa-solid fa-user-check';
+    }
+  }
+
+  if (dateOfBirthInput) {
+    dateOfBirthInput.addEventListener('change', () => {
+      isShowingAgeMode = true;
+      updateDobDisplay();
+    });
+  }
+
+  if (toggleDobDisplayBtn) {
+    toggleDobDisplayBtn.addEventListener('click', () => {
+      isShowingAgeMode = !isShowingAgeMode;
+      updateDobDisplay();
+    });
+  }
+
+  if (calculatedAgeDisplay) {
+    calculatedAgeDisplay.addEventListener('click', () => {
+      isShowingAgeMode = false;
+      updateDobDisplay();
+      dateOfBirthInput.focus();
+    });
+  }
 
   let toastTimer;
   function showToast(message, type) {

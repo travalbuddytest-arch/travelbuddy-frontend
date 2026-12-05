@@ -143,6 +143,13 @@
     inputLastName.value = user.lastName || '';
     inputEmail.value = user.email || '';
     inputPhone.value = user.phone || '';
+
+    const inputDob = document.getElementById('inputDob');
+    if (inputDob && user.dateOfBirth) {
+      const formattedDate = new Date(user.dateOfBirth).toISOString().split('T')[0];
+      inputDob.value = formattedDate;
+      updateProfileDobDisplay();
+    }
   }
 
   function renderSecuritySummary(user) {
@@ -407,6 +414,76 @@
     }
   });
 
+  // Date of Birth & Age Display Toggle Logic
+  const inputDob = document.getElementById('inputDob');
+  const profileAgeDisplay = document.getElementById('profileAgeDisplay');
+  const toggleProfileDobBtn = document.getElementById('toggleProfileDobBtn');
+  const profileDobLabel = document.getElementById('profileDobLabel');
+  const profileDobIcon = document.getElementById('profileDobIcon');
+  let isProfileShowingAgeMode = true;
+
+  function calculateAgeYears(dobStr) {
+    if (!dobStr) return null;
+    const dob = new Date(dobStr);
+    if (isNaN(dob.getTime())) return null;
+    const now = new Date();
+    let age = now.getFullYear() - dob.getFullYear();
+    const monthDiff = now.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < dob.getDate())) age--;
+    return age;
+  }
+
+  function updateProfileDobDisplay() {
+    if (!inputDob || !profileAgeDisplay) return;
+    const dobVal = inputDob.value;
+    if (!dobVal) {
+      if (toggleProfileDobBtn) toggleProfileDobBtn.style.display = 'none';
+      profileAgeDisplay.style.display = 'none';
+      inputDob.style.display = 'block';
+      return;
+    }
+
+    const age = calculateAgeYears(dobVal);
+    if (age === null) return;
+
+    if (toggleProfileDobBtn) toggleProfileDobBtn.style.display = 'inline-flex';
+
+    if (isProfileShowingAgeMode) {
+      profileAgeDisplay.value = `${age} years old (${dobVal})`;
+      profileAgeDisplay.style.display = 'block';
+      inputDob.style.display = 'none';
+      if (profileDobLabel) profileDobLabel.textContent = 'Show Date';
+      if (profileDobIcon) profileDobIcon.className = 'fa-solid fa-calendar';
+    } else {
+      profileAgeDisplay.style.display = 'none';
+      inputDob.style.display = 'block';
+      if (profileDobLabel) profileDobLabel.textContent = 'Show Age';
+      if (profileDobIcon) profileDobIcon.className = 'fa-solid fa-user-check';
+    }
+  }
+
+  if (inputDob) {
+    inputDob.addEventListener('change', () => {
+      isProfileShowingAgeMode = true;
+      updateProfileDobDisplay();
+    });
+  }
+
+  if (toggleProfileDobBtn) {
+    toggleProfileDobBtn.addEventListener('click', () => {
+      isProfileShowingAgeMode = !isProfileShowingAgeMode;
+      updateProfileDobDisplay();
+    });
+  }
+
+  if (profileAgeDisplay) {
+    profileAgeDisplay.addEventListener('click', () => {
+      isProfileShowingAgeMode = false;
+      updateProfileDobDisplay();
+      inputDob.focus();
+    });
+  }
+
   // Basic Profile Update (preserved and enhanced)
   if (editProfileForm) {
     editProfileForm.addEventListener('submit', async (e) => {
@@ -414,6 +491,7 @@
       const firstName = inputFirstName.value.trim();
       const lastName = inputLastName.value.trim();
       const phone = inputPhone.value.trim();
+      const dateOfBirth = inputDob ? inputDob.value : undefined;
 
       if (!firstName || !lastName) {
         window.showToast('First name and last name are required.', 'warning');
@@ -425,7 +503,7 @@
         const res = await fetch(`${API_ORIGIN}/api/auth/me`, {
           method: 'PUT',
           headers: authHeaders(),
-          body: JSON.stringify({ firstName, lastName, phone })
+          body: JSON.stringify({ firstName, lastName, phone, dateOfBirth })
         });
         const data = await res.json();
         if (res.ok) {

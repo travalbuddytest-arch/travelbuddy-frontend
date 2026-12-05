@@ -31,15 +31,23 @@
 
         <form class="form" id="completeAgeForm">
           <div class="field">
-            <label for="dateOfBirth">Date of Birth (18+ Only) *</label>
-            <input type="date" id="dateOfBirth" name="dateOfBirth" class="tb-input" required />
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label for="dateOfBirth" style="margin:0;">Date of Birth (18+ Platform) *</label>
+              <button type="button" id="toggleDobDisplayBtn" class="link-btn" style="display:none; font-size:11px; padding:0; height:auto;">
+                <i class="fa-solid fa-lock" id="dobToggleIcon"></i> <span id="dobToggleLabel">Show Date</span>
+              </button>
+            </div>
+            <div style="position:relative;">
+              <input type="date" id="dateOfBirth" name="dateOfBirth" class="tb-input" required />
+              <input type="text" id="calculatedAgeDisplay" class="tb-input" style="display:none; cursor:pointer;" readonly placeholder="Select Date of Birth" />
+            </div>
             <span class="error-msg" id="dobError" role="alert"></span>
           </div>
 
           <div class="field" style="flex-direction:row; align-items:flex-start; gap:10px; margin: 16px 0;">
             <input type="checkbox" id="ageDeclarationCheck" name="ageDeclarationCheck" style="width:18px; height:18px; margin-top:2px; cursor:pointer;" required />
-            <label for="ageDeclarationCheck" style="font-size:12.5px; color:#64748b; line-height:1.4; cursor:pointer;">
-              I confirm that I have completed 18 years of age and that the date of birth provided is accurate.
+            <label for="ageDeclarationCheck" style="font-size:12px; color:#64748b; line-height:1.4; cursor:pointer;">
+              I confirm that I have completed 18 years of age. I understand that my Date of Birth will be verified against my government ID during document verification, and can be updated in Account Settings after registration.
             </label>
           </div>
 
