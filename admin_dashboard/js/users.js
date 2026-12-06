@@ -201,13 +201,18 @@ function renderUsers() {
   tbody.innerHTML = state.users.map(u => {
     const role = u.isTraveler && u.isSender ? 'Both' : u.isTraveler ? 'Traveler' : 'Sender';
     const checked = state.selected.has(u._id) ? 'checked' : '';
+    const ageLabel = u.calculatedAge != null ? `${u.calculatedAge} yrs` : '—';
+    const badgeText = u.statusBadge || 'Adult — Age Verified';
     return `
       <tr data-id="${u._id}" onclick="window.fetchUserDetail('${u._id}')">
         <td class="us-td-check" onclick="event.stopPropagation()"><input type="checkbox" class="us-row-check" data-id="${u._id}" ${checked}></td>
         <td>
           <div class="us-user-cell">
             <img class="us-avatar" src="${avatarSrc(u)}" alt="">
-            <div><div class="name">${esc(u.firstName)} ${esc(u.lastName)}</div><div class="sub">Joined ${fmtDate(u.createdAt)}</div></div>
+            <div>
+              <div class="name">${esc(u.firstName)} ${esc(u.lastName)} <small style="color:#64748b; font-weight:normal;">(${ageLabel})</small></div>
+              <div class="sub" style="font-size:11px; color:#1769ff;">${esc(badgeText)}</div>
+            </div>
           </div>
         </td>
         <td class="us-mono">${esc(u.travelerPublicId || u.senderPublicId || String(u._id).slice(-8).toUpperCase())}</td>

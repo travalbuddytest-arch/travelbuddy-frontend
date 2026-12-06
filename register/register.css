@@ -334,46 +334,54 @@ body {
 .toast.error { background: var(--error); }
 .toast.success { background: var(--success); }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 1280px) { :root { --card-w: 500px; } }
+/* ---------- Responsive Media Queries for All Viewports (320px to Desktop) ---------- */
+@media (max-width: 1280px) { :root { --card-w: 480px; } }
 
 @media (max-width: 900px) {
-  :root { --card-w: 90%; --card-pad: 32px; }
+  :root { --card-w: 92%; --card-pad: 28px; }
   .blob-c { display: none; }
 }
 
 @media (max-width: 520px) {
-  :root { --card-w: 100%; --card-pad: 22px; }
+  :root { --card-w: 100%; --card-pad: 20px; }
   .blob-b { display: none; }
   .field-row { gap: 8px; }
   .field-row:not(.field-row--phone) {
-    flex-direction:column;
+    flex-direction: column;
+  }
+  .field-row--phone {
+    flex-direction: row !important;
+  }
+  .field-row--phone .code-select {
+    width: 85px;
+    flex-shrink: 0;
   }
   .back-btn {
-    top:14px;
-    left:14px;
+    top: 12px;
+    left: 12px;
   }
   .panel-title {
-    padding:0 34px;
+    font-size: 20px;
   }
 }
 
 @media (max-width: 380px) {
-  :root { --card-pad: 18px; }
-  .field-row--phone {
-    flex-direction:column;
-  }
+  :root { --card-pad: 14px; }
   .field-row--phone .code-select {
-    width:100%;
+    width: 78px;
+    padding: 0 4px;
+    font-size: 13.5px;
+  }
+  .field input {
+    font-size: 14px;
+    padding: 0 10px;
   }
 }
 
 @media (max-height: 700px) {
-  :root { --card-pad: 24px; }
-  .panel-header { margin-bottom: 14px; }
-  .reg-logo { max-height: 40px; }
-  .reg-logo img[width="40"] { width: 30px; height: 30px; }
-  .reg-wordmark { height: 16px; }
+  :root { --card-pad: 20px; }
+  .panel-header { margin-bottom: 12px; }
+  .reg-logo { max-height: 36px; }
 }
 
 @media (max-height: 560px) {

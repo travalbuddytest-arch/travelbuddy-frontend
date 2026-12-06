@@ -219,6 +219,14 @@ function renderOverviewTab(data) {
   if (!container) return;
   container.innerHTML = `
     <div class="upv-detail-item"><label>Account Status</label><span>${esc(u.status)}</span></div>
+    <div class="upv-detail-item"><label>Calculated Age</label><span>${esc(u.calculatedAge != null ? u.calculatedAge + ' yrs' : 'N/A')}</span></div>
+    <div class="upv-detail-item"><label>Mobile Verification</label><span>${esc(u.mobileVerificationStatus || 'UNVERIFIED')}</span></div>
+    <div class="upv-detail-item"><label>Age Eligibility</label><span>${esc(u.ageEligibilityStatus || 'UNVERIFIED')}</span></div>
+    <div class="upv-detail-item"><label>Parent Consent Status</label><span>${esc(u.guardianConsentStatus || 'NOT_REQUIRED')}</span></div>
+    ${u.guardianInfo && u.guardianInfo.email ? `
+      <div class="upv-detail-item"><label>Parent/Guardian Name</label><span>${esc(u.guardianInfo.fullName || '—')} (${esc(u.guardianInfo.relationship || 'Guardian')})</span></div>
+      <div class="upv-detail-item"><label>Parent Email</label><span>${esc(u.guardianInfo.email)} ${u.guardianInfo.emailVerified ? '✅ Verified' : '⏳ Pending OTP'}</span></div>
+    ` : ''}
     <div class="upv-detail-item"><label>Risk Flags</label><span>${(u.riskFlags || []).join(', ') || 'None'}</span></div>
     <div class="upv-detail-item"><label>Last Active</label><span>${timeAgo(u.lastSeenAt)}</span></div>
     <div class="upv-detail-item"><label>Total Delivered</label><span>${p.completedDeliveries || 0}</span></div>
