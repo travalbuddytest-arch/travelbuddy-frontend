@@ -409,6 +409,59 @@
     </div>
   </div>
 
+  <!-- PARENTAL / GUARDIAN CONSENT MODAL -->
+  <div class="modal-overlay hidden" id="profileParentalConsentModal">
+    <div class="modal-card">
+      <button class="modal-close" id="profileConsentModalClose">&times;</button>
+      <h3 class="modal-title">Parent / Guardian Consent Required</h3>
+      <p style="font-size:12.5px; color:var(--tb-text-muted); margin-bottom:16px; line-height:1.4;">
+        Because your date of birth indicates you are under 18, a parent or lawful guardian must verify email consent before your account can be fully activated.
+      </p>
+
+      <form id="profileGuardianForm" class="stack-form">
+        <div class="field">
+          <label>Parent / Guardian Full Name *</label>
+          <input type="text" id="profileGuardianName" class="tb-input" placeholder="e.g. Ramesh Kumar" required />
+        </div>
+
+        <div class="field">
+          <label>Relationship *</label>
+          <select id="profileGuardianRel" class="tb-input" required>
+            <option value="parent" selected>Parent (Father / Mother)</option>
+            <option value="lawful_guardian">Lawful Guardian</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Parent / Guardian Email Address *</label>
+          <input type="email" id="profileGuardianEmail" class="tb-input" placeholder="parent@example.com" required />
+          <small style="font-size:11px; color:var(--tb-text-muted);">Must be a valid email address belonging to your parent/guardian.</small>
+        </div>
+
+        <div class="field" style="display:flex; flex-direction:row; align-items:flex-start; gap:8px; margin: 10px 0;">
+          <input type="checkbox" id="profileGuardianCheck" style="width:18px; height:18px; margin-top:2px; cursor:pointer;" required />
+          <label for="profileGuardianCheck" style="font-size:12px; color:var(--tb-text-muted); cursor:pointer;">
+            I confirm that my parent or legal guardian is providing verifiable consent for me to use CarryParcel.
+          </label>
+        </div>
+
+        <button type="button" class="btn-primary" id="profileSendGuardianEmailOtpBtn" style="width:100%; margin-top:8px;">
+          Send Parent Email Verification Code
+        </button>
+
+        <div id="profileGuardianOtpWrap" style="display:none; margin-top:16px;">
+          <div class="field">
+            <label>Enter Parent's 6-Digit Verification Code</label>
+            <input type="text" id="profileGuardianOtpInput" class="tb-input" placeholder="e.g. 654321" maxlength="6" />
+          </div>
+          <button type="submit" class="btn-primary" id="profileVerifyGuardianOtpBtn" style="width:100%; margin-top:8px;">
+            Verify Parent Email & Activate
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script defer src="../shared/config.js?v=1"></script>
   <script defer src="../shared/auth-cookie-client.js?v=1"></script>
   <script defer src="../shared/analytics-client.js?v=1"></script>

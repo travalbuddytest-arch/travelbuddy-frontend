@@ -484,6 +484,107 @@
     });
   }
 
+  const profileParentalConsentModal = document.getElementById('profileParentalConsentModal');
+  const profileConsentModalClose = document.getElementById('profileConsentModalClose');
+  const profileGuardianForm = document.getElementById('profileGuardianForm');
+  const profileGuardianName = document.getElementById('profileGuardianName');
+  const profileGuardianRel = document.getElementById('profileGuardianRel');
+  const profileGuardianEmail = document.getElementById('profileGuardianEmail');
+  const profileGuardianCheck = document.getElementById('profileGuardianCheck');
+  const profileSendGuardianEmailOtpBtn = document.getElementById('profileSendGuardianEmailOtpBtn');
+  const profileGuardianOtpWrap = document.getElementById('profileGuardianOtpWrap');
+  const profileGuardianOtpInput = document.getElementById('profileGuardianOtpInput');
+
+  function openConsentModal() {
+    if (profileParentalConsentModal) profileParentalConsentModal.classList.remove('hidden');
+  }
+
+  function closeConsentModal() {
+    if (profileParentalConsentModal) profileParentalConsentModal.classList.add('hidden');
+  }
+
+  if (profileConsentModalClose) {
+    profileConsentModalClose.addEventListener('click', closeConsentModal);
+  }
+
+  if (profileSendGuardianEmailOtpBtn) {
+    profileSendGuardianEmailOtpBtn.addEventListener('click', async () => {
+      const gName = profileGuardianName ? profileGuardianName.value.trim() : '';
+      const gRel = profileGuardianRel ? profileGuardianRel.value : 'parent';
+      const gEmail = profileGuardianEmail ? profileGuardianEmail.value.trim() : '';
+
+      if (!gName || !gEmail) {
+        window.showToast('Please enter parent/guardian full name and valid email address.', 'warning');
+        return;
+      }
+
+      if (profileGuardianCheck && !profileGuardianCheck.checked) {
+        window.showToast('Please confirm the parental consent declaration.', 'warning');
+        return;
+      }
+
+      if (currentUserData && currentUserData.email && gEmail.toLowerCase() === currentUserData.email.toLowerCase()) {
+        window.showToast("Parent/guardian email address cannot be the same as the minor's email address.", 'error');
+        return;
+      }
+
+      setButtonLoading(profileSendGuardianEmailOtpBtn, true, 'Sending Code...');
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/auth/parental-consent/submit`, {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({
+            guardianFullName: gName,
+            guardianRelationship: gRel,
+            guardianEmail: gEmail
+          })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          window.showToast('Verification code sent to parent/guardian email address!', 'success');
+          if (profileGuardianOtpWrap) profileGuardianOtpWrap.style.display = 'block';
+          if (profileGuardianOtpInput) profileGuardianOtpInput.focus();
+        } else {
+          window.showToast(data.error || 'Failed to submit guardian details.', 'error');
+        }
+      } catch (err) {
+        window.showToast('Network error sending parent verification code.', 'error');
+      } finally {
+        setButtonLoading(profileSendGuardianEmailOtpBtn, false);
+      }
+    });
+  }
+
+  if (profileGuardianForm) {
+    profileGuardianForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const otpVal = profileGuardianOtpInput ? profileGuardianOtpInput.value.trim() : '';
+      if (!otpVal) {
+        window.showToast('Please enter the 6-digit parent verification code.', 'warning');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_ORIGIN}/api/auth/parental-consent/verify`, {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ otp: otpVal })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          window.showToast('Parent email consent verified! Account activated.', 'success');
+          closeConsentModal();
+          currentUserData = data.user;
+          renderProfileHeader(currentUserData);
+        } else {
+          window.showToast(data.error || 'Incorrect verification code.', 'error');
+        }
+      } catch (err) {
+        window.showToast('Network error verifying parent consent.', 'error');
+      }
+    });
+  }
+
   // Basic Profile Update (preserved and enhanced)
   if (editProfileForm) {
     editProfileForm.addEventListener('submit', async (e) => {
@@ -507,9 +608,15 @@
         });
         const data = await res.json();
         if (res.ok) {
-          window.showToast('Profile updated successfully!', 'success');
           currentUserData = data.user;
           renderProfileHeader(currentUserData);
+
+          if (data.requiresParentalConsent) {
+            window.showToast('Date of birth updated. Parent/guardian consent is required.', 'warning');
+            openConsentModal();
+          } else {
+            window.showToast('Profile updated successfully!', 'success');
+          }
         } else {
           window.showToast(data.error || 'Update failed.', 'error');
         }
