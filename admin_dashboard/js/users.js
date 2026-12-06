@@ -201,8 +201,13 @@ function renderUsers() {
   tbody.innerHTML = state.users.map(u => {
     const role = u.isTraveler && u.isSender ? 'Both' : u.isTraveler ? 'Traveler' : 'Sender';
     const checked = state.selected.has(u._id) ? 'checked' : '';
-    const ageLabel = u.calculatedAge != null ? `${u.calculatedAge} yrs` : '—';
+    const ageLabel = u.calculatedAge != null ? `${u.calculatedAge} years` : 'Not Provided';
     const badgeText = u.statusBadge || 'Adult — Age Verified';
+    const isMobileVerified = Boolean(u.isPhoneVerified || u.mobileVerificationStatus === 'VERIFIED');
+    const mobileBadge = isMobileVerified
+      ? '<span style="font-size:10px; color:#12b76a; font-weight:600; margin-left:4px;">(Verified)</span>'
+      : '<span style="font-size:10px; color:#f04438; font-weight:600; margin-left:4px;">(Not Verified)</span>';
+
     return `
       <tr data-id="${u._id}" onclick="window.fetchUserDetail('${u._id}')">
         <td class="us-td-check" onclick="event.stopPropagation()"><input type="checkbox" class="us-row-check" data-id="${u._id}" ${checked}></td>
@@ -216,7 +221,7 @@ function renderUsers() {
           </div>
         </td>
         <td class="us-mono">${esc(u.travelerPublicId || u.senderPublicId || String(u._id).slice(-8).toUpperCase())}</td>
-        <td><div>${esc(u.email)}</div><div class="us-mono">${esc(u.phone || '—')}</div></td>
+        <td><div>${esc(u.email)}</div><div class="us-mono">${esc(u.phone || '—')} ${mobileBadge}</div></td>
         <td><span class="us-role-pill">${role}</span></td>
         <td>${cap(u.verification?.governmentId || 'None')}</td>
         <td>${fmtMoney(u.walletBalance)}</td>

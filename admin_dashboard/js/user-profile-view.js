@@ -217,10 +217,11 @@ function renderOverviewTab(data) {
 
   const container = $('#upvOverviewDetails');
   if (!container) return;
+  const isMobileVerified = Boolean(u.isPhoneVerified || u.mobileVerificationStatus === 'VERIFIED');
   container.innerHTML = `
     <div class="upv-detail-item"><label>Account Status</label><span>${esc(u.status)}</span></div>
-    <div class="upv-detail-item"><label>Calculated Age</label><span>${esc(u.calculatedAge != null ? u.calculatedAge + ' yrs' : 'N/A')}</span></div>
-    <div class="upv-detail-item"><label>Mobile Verification</label><span>${esc(u.mobileVerificationStatus || 'UNVERIFIED')}</span></div>
+    <div class="upv-detail-item"><label>Calculated Age</label><span>${esc(u.calculatedAge != null ? u.calculatedAge + ' years' : 'Not Provided')}</span></div>
+    <div class="upv-detail-item"><label>Mobile Verification</label><span>${isMobileVerified ? 'Verified ✅' : 'Not Verified ❌'}</span></div>
     <div class="upv-detail-item"><label>Age Eligibility</label><span>${esc(u.ageEligibilityStatus || 'UNVERIFIED')}</span></div>
     <div class="upv-detail-item"><label>Parent Consent Status</label><span>${esc(u.guardianConsentStatus || 'NOT_REQUIRED')}</span></div>
     ${u.guardianInfo && u.guardianInfo.email ? `
