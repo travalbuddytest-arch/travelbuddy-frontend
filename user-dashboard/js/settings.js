@@ -92,6 +92,50 @@
     });
   }
 
+  // Reminder Preferences Handlers
+  const postRemindersToggle = document.getElementById('postRemindersToggle');
+  const travelerRemindersToggle = document.getElementById('travelerRemindersToggle');
+
+  async function loadReminderPreferences() {
+    try {
+      const res = await fetch(`${API_ORIGIN}/api/reminders/preferences`, { headers: authHeaders() });
+      const data = await res.json();
+      if (res.ok && data.preferences) {
+        if (postRemindersToggle) postRemindersToggle.checked = data.preferences.postParcelReminders !== false;
+        if (travelerRemindersToggle) travelerRemindersToggle.checked = data.preferences.travelerReminders !== false;
+      }
+    } catch (e) {
+      console.error('Failed to load reminder preferences:', e);
+    }
+  }
+
+  async function updateReminderPreference(key, value) {
+    try {
+      await fetch(`${API_ORIGIN}/api/reminders/preferences`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ [key]: value })
+      });
+      window.showToast('Reminder preferences updated.', 'success');
+    } catch (e) {
+      window.showToast('Failed to update preference.', 'error');
+    }
+  }
+
+  if (postRemindersToggle) {
+    postRemindersToggle.addEventListener('change', () => {
+      updateReminderPreference('postParcelReminders', postRemindersToggle.checked);
+    });
+  }
+
+  if (travelerRemindersToggle) {
+    travelerRemindersToggle.addEventListener('change', () => {
+      updateReminderPreference('travelerReminders', travelerRemindersToggle.checked);
+    });
+  }
+
+  loadReminderPreferences();
+
   // ── Account Deletion & Readiness Checklist Flow ─────────────────────────
   const openDeleteAccountBtn = document.getElementById('openDeleteAccountBtn');
   const deleteAccountModal = document.getElementById('deleteAccountModal');

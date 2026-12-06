@@ -929,6 +929,8 @@
     const parcelId = notification.relatedParcel;
     const meta = notification.meta || {};
 
+    if (type === 'post_parcel_reminder') return 'post.html';
+    if (type === 'traveler_opportunity_reminder') return 'parcels.html';
     if (type === 'message') {
       const params = new URLSearchParams();
       if (meta.conversationId) params.set('conversation', meta.conversationId);

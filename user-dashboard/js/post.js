@@ -299,6 +299,15 @@
     currentStep = step;
     document.getElementById('wizardStepper')?.scrollIntoView({ behavior: 'smooth' });
 
+    // Track activity ping when user advances steps
+    if (step > 1) {
+      fetch(`${API_ORIGIN}/api/reminders/activity`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ reminderType: 'POST_PARCEL', activityType: `wizard_step_${step}`, sourcePlatform: 'WEBSITE' })
+      }).catch(() => {});
+    }
+
     if (step === 5) {
       checkWalletStatus();
     } else if (step === 6) {
