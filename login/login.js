@@ -280,10 +280,6 @@
       const data = await resp.json();
 
       if (!resp.ok) {
-        // 409 = the same email exists in both the users and admins
-        // collections. That's a config error the person can't fix
-        // themselves, so show the server's message as-is rather than a
-        // generic "login failed".
         showToast(
           resp.status === 429
             ? 'Too many login attempts. Please wait a moment and try again.'
@@ -294,6 +290,20 @@
       }
 
       try {
+        // Clear all previous session/user caches before writing new user state
+        localStorage.removeItem('carryParcelUser');
+        localStorage.removeItem('carryParcelToken');
+        localStorage.removeItem('carryParcelAdminToken');
+        localStorage.removeItem('admin_token');
+        localStorage.removeItem('admin_user');
+        localStorage.removeItem('carryParcelLoggedIn');
+        localStorage.removeItem('carryParcelAdminLoggedIn');
+        localStorage.removeItem('cp_dashboard_data');
+        localStorage.removeItem('tb_parcels_cache');
+        if (window.CarryParcel && typeof window.CarryParcel.clearAllUserCaches === 'function') {
+          window.CarryParcel.clearAllUserCaches();
+        }
+
         if (data.role === 'admin') {
           if (data.admin) {
             const adminObj = { ...data.admin, role: 'admin' };
@@ -377,6 +387,19 @@
         return;
       }
       try {
+        localStorage.removeItem('carryParcelUser');
+        localStorage.removeItem('carryParcelToken');
+        localStorage.removeItem('carryParcelAdminToken');
+        localStorage.removeItem('admin_token');
+        localStorage.removeItem('admin_user');
+        localStorage.removeItem('carryParcelLoggedIn');
+        localStorage.removeItem('carryParcelAdminLoggedIn');
+        localStorage.removeItem('cp_dashboard_data');
+        localStorage.removeItem('tb_parcels_cache');
+        if (window.CarryParcel && typeof window.CarryParcel.clearAllUserCaches === 'function') {
+          window.CarryParcel.clearAllUserCaches();
+        }
+
         if (data.role === 'admin') {
           if (data.admin) {
             const adminObj = { ...data.admin, role: 'admin' };

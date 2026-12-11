@@ -262,6 +262,11 @@
       if (data.user) {
         localStorage.setItem('carryParcelUser', JSON.stringify(data.user));
         localStorage.setItem('carryParcelLoggedIn', 'true');
+        if (window.CarryParcel && typeof window.CarryParcel.clearAllUserCaches === 'function') {
+          window.CarryParcel.clearAllUserCaches();
+        } else if (window.CarryParcel && typeof window.CarryParcel.clearClientCache === 'function') {
+          window.CarryParcel.clearClientCache();
+        }
       }
 
       otpForm.style.display = 'none';

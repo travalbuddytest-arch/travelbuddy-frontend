@@ -2269,40 +2269,6 @@
     });
   }
 
-      try {
-        const formData = new FormData();
-        formData.append('photo', capturedDeliveryBlob, 'delivery_proof.jpg');
-        formData.append('evidenceType', 'PARCEL_DELIVERY_PHOTO');
-        formData.append('condition', deliveryConditionSelect ? deliveryConditionSelect.value : 'good_condition');
-        formData.append('note', deliveryNoteInput ? deliveryNoteInput.value.trim() : '');
-
-        const res = await fetch(`${API_ORIGIN}/api/parcels/${encodeURIComponent(parcelData._id || parcelData.id)}/evidence/upload`, {
-          method: 'POST',
-          headers: {
-            'Authorization': authHeaders()['Authorization']
-          },
-          body: formData
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          window.showToast(data.error || 'Failed to upload delivery photo evidence.', 'error');
-          return;
-        }
-
-        window.showToast('Delivery photo proof uploaded successfully! Proceeding with verification...', 'success');
-        closeDeliveryModal();
-        loadParcelEvidence(parcelData._id || parcelData.id);
-
-      } catch (err) {
-        console.error(err);
-        window.showToast('Network error while uploading delivery evidence.', 'error');
-      } finally {
-        setButtonLoading(submitDeliveryPhotoBtn, false);
-      }
-    });
-  }
-
   document.addEventListener('travelbuddy:notification', (e) => {
     const notificationParcelId = e.detail?.parcelId || e.detail?.relatedParcel;
     if (parcelData && (

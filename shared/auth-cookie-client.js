@@ -109,8 +109,16 @@
       localStorage.removeItem('travelBuddyAdminToken');
       localStorage.removeItem('carryParcelLoggedIn');
       localStorage.removeItem('carryParcelAdminLoggedIn');
+      localStorage.removeItem('cp_dashboard_data');
+      localStorage.removeItem('tb_parcels_cache');
 
-      if (window.CarryParcel && typeof window.CarryParcel.clearClientCache === 'function') {
+      try {
+        localStorage.setItem('carryparcel_logout_event', Date.now().toString());
+      } catch (e) {}
+
+      if (window.CarryParcel && typeof window.CarryParcel.clearAllUserCaches === 'function') {
+        window.CarryParcel.clearAllUserCaches();
+      } else if (window.CarryParcel && typeof window.CarryParcel.clearClientCache === 'function') {
         window.CarryParcel.clearClientCache();
       }
     },
@@ -156,8 +164,28 @@
       localStorage.removeItem('carryParcelFcmToken');
       localStorage.removeItem('carryParcelLoggedIn');
       localStorage.removeItem('carryParcelAdminLoggedIn');
+      localStorage.removeItem('cp_dashboard_data');
+      localStorage.removeItem('tb_parcels_cache');
+
+      try {
+        localStorage.setItem('carryparcel_logout_event', Date.now().toString());
+      } catch (e) {}
+
+      if (window.CarryParcel && typeof window.CarryParcel.clearAllUserCaches === 'function') {
+        window.CarryParcel.clearAllUserCaches();
+      }
     },
   };
+
+  // Cross-tab logout listener
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'carryparcel_logout_event' || (e.key === 'carryParcelLoggedIn' && !e.newValue)) {
+      const path = window.location.pathname || '';
+      if (path.includes('/user-dashboard/') || path.includes('/admin_dashboard/')) {
+        window.location.replace('/login/login.html?reason=session_expired');
+      }
+    }
+  });
 
   window.CarryParcelCookies = {
     get() {

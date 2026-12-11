@@ -45,12 +45,22 @@
   }
 
   async function fetchAllParcels() {
+    let storedUser = {};
+    try {
+      storedUser = JSON.parse(localStorage.getItem('carryParcelUser') || '{}');
+    } catch (e) {}
+
     // 1. Load from cache immediately
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) {
       try {
-        allParcels = JSON.parse(cached);
-        renderParcels();
+        const parsed = JSON.parse(cached);
+        if (parsed.userId && storedUser.id && String(parsed.userId) !== String(storedUser.id)) {
+          localStorage.removeItem(CACHE_KEY);
+        } else {
+          allParcels = Array.isArray(parsed) ? parsed : (parsed.parcels || []);
+          renderParcels();
+        }
       } catch (e) { localStorage.removeItem(CACHE_KEY); }
     }
 

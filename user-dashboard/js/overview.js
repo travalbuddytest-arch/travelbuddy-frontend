@@ -6,16 +6,24 @@
   const CACHE_KEY = 'cp_dashboard_data';
 
   async function loadDashboard() {
+    let storedUser = {};
+    try {
+      storedUser = JSON.parse(localStorage.getItem('carryParcelUser') || '{}');
+    } catch (e) {}
+
     const cached = localStorage.getItem(CACHE_KEY);
     if (cached) {
       try {
         const data = JSON.parse(cached);
-        applyDashboardData(data, true);
+        if (data.user && storedUser.id && String(data.user.id) !== String(storedUser.id)) {
+          localStorage.removeItem(CACHE_KEY);
+        } else {
+          applyDashboardData(data, true);
+        }
       } catch (e) { localStorage.removeItem(CACHE_KEY); }
     } else {
       // No cache: Show skeletons for initial load
       if (window.CarryParcelSkeleton) {
-        // Stats are already showing 0, we can shimmer them
         document.querySelectorAll('.tb-metric-card').forEach(card => card.classList.add('is-loading'));
       }
     }
@@ -27,7 +35,9 @@
       const res = await window.CarryParcel.fetchWithCache(`${API_ORIGIN}/api/postparcel/dashboard-aggregator`, fetchOpts, 60000);
       const data = await res.json();
       if (res.ok) {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        if (!storedUser.id || !data.user || String(data.user.id) === String(storedUser.id)) {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        }
         applyDashboardData(data, false);
       } else {
         console.error('Aggregator error:', data.error);

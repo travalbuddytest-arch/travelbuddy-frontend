@@ -566,7 +566,8 @@
       }
     };
     const method = reqOptions.method || 'GET';
-    const isCacheable = method === 'GET' && ttl > 0;
+    const isAuthEndpoint = typeof url === 'string' && (url.includes('/api/auth/') || url.includes('/api/admin/me'));
+    const isCacheable = method === 'GET' && ttl > 0 && !isAuthEndpoint;
     const cacheKey = `${url}:${JSON.stringify(reqOptions.headers || {})}`;
 
     if (isCacheable) {
@@ -603,8 +604,10 @@
           const clone = response.clone();
           clone.json().then(errData => {
             if (errData && (errData.code === 'MOBILE_VERIFICATION_REQUIRED' || (errData.onboarding && errData.onboarding.mobileVerificationRequired))) {
-              const returnTo = window.location.pathname + window.location.search;
-              window.location.replace(`../mobile-verification/index.html?redirect=${encodeURIComponent(returnTo)}`);
+              if (!window.location.pathname.includes('/mobile-verification/')) {
+                const returnTo = window.location.pathname + window.location.search;
+                window.location.replace(`../mobile-verification/index.html?redirect=${encodeURIComponent(returnTo)}`);
+              }
             }
           }).catch(() => {});
         }
@@ -629,8 +632,19 @@
     inFlightRequests.clear();
   }
 
+  function clearAllUserCaches() {
+    clearClientCache();
+    localStorage.removeItem('carryParcelUser');
+    localStorage.removeItem('cp_dashboard_data');
+    localStorage.removeItem('tb_parcels_cache');
+    localStorage.removeItem('carryParcelLoggedIn');
+    localStorage.removeItem('carryParcelAdminLoggedIn');
+    localStorage.removeItem('carryParcelAdmin');
+  }
+
   window.CarryParcel.fetchWithCache = fetchWithCache;
   window.CarryParcel.clearClientCache = clearClientCache;
+  window.CarryParcel.clearAllUserCaches = clearAllUserCaches;
 
   async function parseJsonSafe(res) {
     try {
@@ -745,87 +759,90 @@
       .join('') || 'CP';
   }
 
-  function personalizeUser() {
-    const user = parseStoredUser();
-    const name = getDisplayName(user);
+  function personalizeUser(user) {
+    const u = user || parseStoredUser();
+    if (!u || !u.firstName) return;
+    const name = getDisplayName(u);
     const avatar = document.querySelector('.user-chip .avatar');
     const nameEl = document.querySelector('.user-chip .user-name');
     const greeting = document.getElementById('overviewGreeting');
 
-    if (avatar) renderProfileAvatar(avatar, user, name);
+    if (avatar) renderProfileAvatar(avatar, u, name);
     if (nameEl) nameEl.textContent = name;
     if (greeting) greeting.textContent = `Welcome back, ${name.split(' ')[0]}`;
   }
 
-  personalizeUser();
+  let authSeq = 0;
 
   async function refreshCurrentUser() {
-    // 1. Get cached user and login status
-    const cached = parseStoredUser();
-    const isLoggedIn = Boolean(localStorage.getItem('carryParcelLoggedIn')) || Boolean(localStorage.getItem('carryParcelAdminLoggedIn'));
-
-    // 2. Return cached user immediately if available to unblock page rendering
-    if (cached && cached.id) {
-       personalizeUser();
-       if (window.resolveCarryParcelAuth) window.resolveCarryParcelAuth(true);
-
-       // Start background refresh
-       backgroundRefreshUser(cached);
-       return cached;
-    } else if (!isLoggedIn) {
-       if (window.resolveCarryParcelAuth) window.resolveCarryParcelAuth(false);
-       return {};
-    }
-
-    // 3. No cache, must wait for network
-    return await backgroundRefreshUser(cached);
-  }
-
-  /**
-   * Performs a background profile refresh from the API.
-   * If a cached user exists, it resolves auth immediately and updates in background.
-   */
-  async function backgroundRefreshUser(cached) {
+    const currentSeq = ++authSeq;
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s network timeout
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
 
     try {
-      const res = await fetchWithCache(`${API_ORIGIN}/api/auth/me`, authFetchOptions({
+      const res = await fetch(`${API_ORIGIN}/api/auth/me`, authFetchOptions({
         signal: controller.signal
-      }), 30000);
+      }));
 
       clearTimeout(timeoutId);
-      const data = await res.json();
+      if (currentSeq !== authSeq) return parseStoredUser();
+
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         if (res.status === 401) {
-          // If we got a 401, the session is actually dead.
+          clearAllUserCaches();
           if (window.resolveCarryParcelAuth) window.resolveCarryParcelAuth(false);
           return {};
         }
         if (res.status === 403 && (data.code === 'MOBILE_VERIFICATION_REQUIRED' || data.onboarding?.mobileVerificationRequired)) {
-          const returnTo = window.location.pathname + window.location.search;
-          window.location.replace(`../mobile-verification/index.html?redirect=${encodeURIComponent(returnTo)}`);
+          if (!window.location.pathname.includes('/mobile-verification/')) {
+            const returnTo = window.location.pathname + window.location.search;
+            window.location.replace(`../mobile-verification/index.html?redirect=${encodeURIComponent(returnTo)}`);
+          }
           return {};
         }
-        return cached || {};
-      }
-
-      if (data.user && data.user.isPhoneVerified === false) {
-        const returnTo = window.location.pathname + window.location.search;
-        window.location.replace(`../mobile-verification/index.html?redirect=${encodeURIComponent(returnTo)}`);
+        if (window.resolveCarryParcelAuth) window.resolveCarryParcelAuth(false);
         return {};
       }
 
-      const mergedUser = { ...cached, ...data.user };
-      const hasChanged = JSON.stringify(cached) !== JSON.stringify(mergedUser);
+      if (data.user) {
+        const stored = parseStoredUser();
+        if (stored.id && stored.id !== data.user.id) {
+          clearAllUserCaches();
+        }
 
-      if (hasChanged) {
-        saveStoredUser(mergedUser);
-        personalizeUser();
-        populateProfileForms(mergedUser);
-        document.dispatchEvent(new CustomEvent('travelbuddy:user-refreshed', { detail: { user: mergedUser } }));
+        saveStoredUser(data.user);
+        personalizeUser(data.user);
+        populateProfileForms(data.user);
+        document.dispatchEvent(new CustomEvent('travelbuddy:user-refreshed', { detail: { user: data.user } }));
+
+        if (data.user.isPhoneVerified === false) {
+          if (!window.location.pathname.includes('/mobile-verification/')) {
+            const returnTo = window.location.pathname + window.location.search;
+            window.location.replace(`../mobile-verification/index.html?redirect=${encodeURIComponent(returnTo)}`);
+            return data.user;
+          }
+        }
+
+        if (window.resolveCarryParcelAuth) window.resolveCarryParcelAuth(true);
+        return data.user;
       }
+
+      if (window.resolveCarryParcelAuth) window.resolveCarryParcelAuth(false);
+      return {};
+    } catch (err) {
+      if (currentSeq !== authSeq) return parseStoredUser();
+      const stored = parseStoredUser();
+      if (stored && stored.id) {
+        personalizeUser(stored);
+        if (window.resolveCarryParcelAuth) window.resolveCarryParcelAuth(true);
+        return stored;
+      }
+      if (window.resolveCarryParcelAuth) window.resolveCarryParcelAuth(false);
+      return {};
+    }
+  }
 
       if (data.onboarding && !data.onboarding.completed) {
         if (!document.querySelector('.cp-onboarding-overlay')) {
