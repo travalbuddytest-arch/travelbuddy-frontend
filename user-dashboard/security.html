@@ -173,6 +173,82 @@
                 </button>
               </form>
             </div>
+
+            <!-- Privacy Preferences & Account Deletion Panel -->
+            <div class="tb-panel">
+              <div class="tb-panel-head">
+                <div class="tb-panel-title">
+                  <h3>Privacy Preferences &amp; Account Deletion</h3>
+                  <p>Manage your personal data, cookie settings, and account erasure.</p>
+                </div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button type="button" class="btn-danger btn-full" id="openDeleteAccountBtn" style="background:#dc2626; color:#fff; border:none; padding:12px; border-radius:8px; font-weight:600; cursor:pointer;">
+                  <i class="fa-solid fa-user-slash"></i> Delete Account &amp; Personal Data
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Delete Account Modal -->
+        <div id="deleteAccountModal" class="tb-modal" style="display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; padding:20px;">
+          <div class="tb-modal-content" style="background:var(--tb-surface, #fff); max-width:600px; width:100%; border-radius:16px; padding:24px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid #e5e7eb; padding-bottom:12px;">
+              <h3 style="margin:0; font-size:18px; color:#dc2626;"><i class="fa-solid fa-triangle-exclamation"></i> Delete Account &amp; Data Erasure</h3>
+              <button type="button" id="closeDeleteModalBtn" style="background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
+            </div>
+
+            <div id="deletionReadinessLoading" style="text-align:center; padding:30px;">
+              <i class="fa-solid fa-circle-notch fa-spin fa-2x" style="color:var(--tb-primary, #6366f1);"></i>
+              <p style="margin-top:10px; color:#6b7280;">Evaluating account deletion readiness &amp; active commitments...</p>
+            </div>
+
+            <div id="deletionReadinessContent" style="display:none;">
+              <div id="deletionBlockersAlert" style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:16px; margin-bottom:16px;">
+                <h4 style="margin:0 0 8px 0; color:#991b1b; font-size:15px;"><i class="fa-solid fa-ban"></i> Deletion Pending Requirements</h4>
+                <p style="margin:0 0 10px 0; font-size:13px; color:#7f1d1d;">Before your account can be deleted, the following active commitments must be resolved:</p>
+                <ul id="requiredActionsList" style="margin:0; padding-left:20px; font-size:13px; color:#991b1b;"></ul>
+                <div style="margin-top:12px; font-size:12px; color:#7f1d1d;">
+                  Need help? Contact <a href="mailto:support@carryparcel.in" style="color:#b91c1c; font-weight:600;">support@carryparcel.in</a>.
+                </div>
+              </div>
+
+              <div id="deletionReadyNotice" style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:16px; margin-bottom:16px; display:none;">
+                <h4 style="margin:0 0 8px 0; color:#166534; font-size:15px;"><i class="fa-solid fa-circle-check"></i> Account Ready for Deletion</h4>
+                <p style="margin:0; font-size:13px; color:#15803d;">All parcel commitments and financial accounts are fully settled. You may proceed with re-authentication to confirm erasure.</p>
+              </div>
+
+              <!-- Data Erasure Summary Box -->
+              <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:16px; margin-bottom:20px;">
+                <h5 style="margin:0 0 10px 0; font-size:14px; font-weight:600;">Data Erasure &amp; Retention Transparency:</h5>
+                <div style="font-size:12px; color:#4b5563; display:grid; gap:8px;">
+                  <div><strong style="color:#dc2626;">Erased:</strong> Profile name, email, phone, photos, saved addresses, device tokens, active sessions.</div>
+                  <div><strong style="color:#d97706;">Anonymised:</strong> Completed delivery records and reviews (author shown as "Deleted User").</div>
+                  <div><strong style="color:#2563eb;">Statutorily Retained:</strong> Financial ledgers &amp; GST tax invoices retained with restricted access under Companies Act 2013 &amp; CGST Act 2017.</div>
+                </div>
+              </div>
+
+              <!-- Re-Authentication Section -->
+              <div id="reauthSection" style="margin-bottom:20px;">
+                <div id="localReauthBox" class="field">
+                  <label for="deleteConfirmPassword" style="font-weight:600; font-size:13px;">Confirm Your Password</label>
+                  <input type="password" id="deleteConfirmPassword" class="tb-input" placeholder="Enter account password..." />
+                </div>
+                <div id="googleReauthBox" class="field" style="display:none;">
+                  <label for="deleteConfirmText" style="font-weight:600; font-size:13px;">Type "DELETE" to Confirm</label>
+                  <input type="text" id="deleteConfirmText" class="tb-input" placeholder="DELETE" />
+                </div>
+              </div>
+
+              <div style="display:flex; gap:12px; justify-content:flex-end;">
+                <button type="button" id="cancelDeleteModalBtn" class="btn-ghost">Cancel</button>
+                <button type="button" id="submitDeleteAccountBtn" class="btn-danger" style="background:#dc2626; color:#fff; border:none; padding:10px 20px; border-radius:8px; font-weight:600; cursor:pointer;" disabled>
+                  <span class="btn-label"><i class="fa-solid fa-trash-can"></i> Confirm Irreversible Deletion</span>
+                  <span class="spinner"></span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
         </div>

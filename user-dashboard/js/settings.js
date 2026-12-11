@@ -200,8 +200,12 @@
     }
 
     // Check current user auth provider
-    const user = window.TravelBuddy.getCurrentUser ? window.TravelBuddy.getCurrentUser() : null;
-    if (user && user.authProvider === 'google') {
+    let storedUser = {};
+    try {
+      storedUser = JSON.parse(localStorage.getItem('carryParcelUser') || '{}');
+    } catch (e) {}
+
+    if (storedUser && storedUser.authProvider === 'google') {
       localReauthBox.style.display = 'none';
       googleReauthBox.style.display = 'block';
     } else {

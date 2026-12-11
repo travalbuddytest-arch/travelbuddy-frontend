@@ -316,6 +316,29 @@
                 <button type="button" class="btn-primary btn-full btn-sm" onclick="window.location.href='support.html#tickets'">Open New Ticket</button>
               </div>
             </div>
+
+            <!-- Account Security & Deletion -->
+            <div class="profile-card">
+              <div class="profile-card-head">
+                <div class="profile-card-icon" style="color:#dc2626;"><i class="fa-solid fa-user-shield"></i></div>
+                <div class="profile-card-info">
+                  <h4>Account Security &amp; Privacy</h4>
+                  <p>Manage passwords, 2FA, privacy, and account erasure.</p>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                 <a href="security.html" class="address-item" style="text-decoration:none;">
+                   <i class="fa-solid fa-shield-halved" style="color:var(--tb-primary);"></i>
+                   <div class="address-info"><strong>Security Settings &amp; Password</strong></div>
+                   <i class="fa-solid fa-chevron-right"></i>
+                 </a>
+                 <a href="security.html#deleteAccountModal" class="address-item" onclick="setTimeout(()=>{ const btn = document.getElementById('openDeleteAccountBtn'); if(btn) btn.click(); }, 100);" style="text-decoration:none;">
+                   <i class="fa-solid fa-user-slash" style="color:#dc2626;"></i>
+                   <div class="address-info"><strong style="color:#dc2626;">Delete Account &amp; Personal Data</strong></div>
+                   <i class="fa-solid fa-chevron-right"></i>
+                 </a>
+              </div>
+            </div>
           </div>
 
         </div>
