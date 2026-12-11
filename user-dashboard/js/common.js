@@ -604,6 +604,11 @@
           const clone = response.clone();
           clone.json().then(errData => {
             if (errData && (errData.code === 'MOBILE_VERIFICATION_REQUIRED' || (errData.onboarding && errData.onboarding.mobileVerificationRequired))) {
+              const storedUser = parseStoredUser();
+              if (storedUser && storedUser.isPhoneVerified === true) {
+                console.warn('[Auth] Received 403 MOBILE_VERIFICATION_REQUIRED, but stored user is verified. Suppressing redirect loop.');
+                return;
+              }
               if (!window.location.pathname.includes('/mobile-verification/')) {
                 const returnTo = window.location.pathname + window.location.search;
                 window.location.replace(`../mobile-verification/index.html?redirect=${encodeURIComponent(returnTo)}`);
@@ -825,6 +830,39 @@
           }
         }
 
+        if (data.onboarding && !data.onboarding.completed && !document.querySelector('.cp-onboarding-overlay')) {
+          try {
+            if (!window.CarryParcel?.startOnboardingWizard) {
+              const css = document.createElement('link');
+              css.rel = 'stylesheet';
+              css.href = '../shared/onboarding-wizard.css?v=1';
+              document.head.appendChild(css);
+
+              const js = document.createElement('script');
+              js.src = '../shared/onboarding-wizard.js?v=1';
+              js.onload = () => {
+                window.CarryParcel?.startOnboardingWizard?.({
+                  onboarding: data.onboarding,
+                  onComplete: () => {
+                    saveStoredUser({ ...data.user, onboarding: { completed: true } });
+                    personalizeUser(data.user);
+                  }
+                });
+              };
+              js.onerror = (err) => console.warn('Onboarding script load suppressed:', err);
+              document.head.appendChild(js);
+            } else {
+              window.CarryParcel.startOnboardingWizard({
+                onboarding: data.onboarding,
+                onComplete: () => {
+                  saveStoredUser({ ...data.user, onboarding: { completed: true } });
+                  personalizeUser(data.user);
+                }
+              });
+            }
+          } catch (e) {}
+        }
+
         if (window.resolveCarryParcelAuth) window.resolveCarryParcelAuth(true);
         return data.user;
       }
@@ -844,49 +882,6 @@
     }
   }
 
-      if (data.onboarding && !data.onboarding.completed) {
-        if (!document.querySelector('.cp-onboarding-overlay')) {
-          if (!window.CarryParcel?.startOnboardingWizard) {
-            const css = document.createElement('link');
-            css.rel = 'stylesheet';
-            css.href = '../shared/onboarding-wizard.css?v=1';
-            document.head.appendChild(css);
-
-            const js = document.createElement('script');
-            js.src = '../shared/onboarding-wizard.js?v=1';
-            js.onload = () => {
-              window.CarryParcel?.startOnboardingWizard({
-                onboarding: data.onboarding,
-                onComplete: () => {
-                  saveStoredUser({ ...mergedUser, onboarding: { completed: true } });
-                  personalizeUser();
-                }
-              });
-            };
-            document.head.appendChild(js);
-          } else {
-            window.CarryParcel.startOnboardingWizard({
-              onboarding: data.onboarding,
-              onComplete: () => {
-                saveStoredUser({ ...mergedUser, onboarding: { completed: true } });
-                personalizeUser();
-              }
-            });
-          }
-        }
-      }
-
-      if (window.resolveCarryParcelAuth) window.resolveCarryParcelAuth(true);
-      return mergedUser;
-    } catch (err) {
-      clearTimeout(timeoutId);
-      console.warn('Profile background refresh failed:', err.name === 'AbortError' ? 'Timeout' : err.message);
-              if (cached && cached.id && window.resolveCarryParcelAuth) {
-            window.resolveCarryParcelAuth(true);
-      }
-      return cached || {};
-    }
-  }
   window.CarryParcel.getCurrentUser = refreshCurrentUser;
 
   async function refreshMessageBadge() {

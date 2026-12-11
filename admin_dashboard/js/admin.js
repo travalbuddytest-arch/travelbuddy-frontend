@@ -317,14 +317,16 @@ function activatePage(id, { historyMode = 'push', restoreScroll = false } = {}) 
     }
   }
 
-  const activeBtn = document.querySelector('nav .active');
-  const activePageEl = document.querySelector('.page.active');
+  document.querySelectorAll('nav button.active').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('main section.page, main section.panel').forEach(p => {
+    p.classList.remove('active');
+    if (p.style) p.style.display = '';
+  });
+
   const btn = document.querySelector(`nav button[data-page="${id}"]`);
   const target = document.getElementById(id);
   if (!target) return;
 
-  activeBtn?.classList.remove('active');
-  activePageEl?.classList.remove('active');
   btn?.classList.add('active');
   target.classList.add('active');
   pageTitle.textContent = dashboardInfo[id][0];
@@ -365,6 +367,8 @@ function activatePage(id, { historyMode = 'push', restoreScroll = false } = {}) 
     window.scrollTo(0, 0);
   }
 }
+
+window.activatePage = activatePage;
 
 function initializeScrollPersistence() {
   let saveTimer = null;

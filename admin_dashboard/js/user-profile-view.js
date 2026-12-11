@@ -87,17 +87,15 @@ export async function openUserProfileView(userId) {
   // Switch workspace to full-screen profile panel
   $$('main section.page, main section.panel').forEach(el => {
     el.classList.remove('active');
-    if (el.style && el.id !== 'user-profile-view') el.style.display = '';
+    if (el.style) el.style.display = '';
   });
   let upvPage = $('#user-profile-view');
   let upvPanel = $('#user-profile-view-panel');
   if (upvPage) {
     upvPage.classList.add('active');
-    upvPage.style.display = 'block';
   }
   if (upvPanel) {
     upvPanel.classList.add('active');
-    upvPanel.style.display = 'flex';
   }
 
   // Scroll to top
@@ -122,16 +120,25 @@ export function backToUsersView() {
   let upvPanel = $('#user-profile-view-panel');
   if (upvPage) {
     upvPage.classList.remove('active');
-    upvPage.style.display = 'none';
+    if (upvPage.style) upvPage.style.display = '';
   }
   if (upvPanel) {
     upvPanel.classList.remove('active');
-    upvPanel.style.display = 'none';
+    if (upvPanel.style) upvPanel.style.display = '';
   }
-  const prevEl = $(`#${previousActivePage}`) || $('#users');
-  if (prevEl) {
-    prevEl.classList.add('active');
-    if (prevEl.style) prevEl.style.display = 'block';
+
+  const prevPageId = previousActivePage || 'users';
+  if (typeof window.activatePage === 'function') {
+    window.activatePage(prevPageId, { historyMode: 'push' });
+  } else {
+    $$('main section.page, main section.panel').forEach(el => {
+      el.classList.remove('active');
+      if (el.style) el.style.display = '';
+    });
+    const prevEl = $(`#${prevPageId}`) || $('#users');
+    if (prevEl) {
+      prevEl.classList.add('active');
+    }
   }
 }
 
