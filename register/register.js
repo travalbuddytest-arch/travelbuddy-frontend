@@ -25,8 +25,7 @@
   }
 
   // ---------- Personal details validation ----------
-  const firstName = document.getElementById('firstName');
-  const lastName = document.getElementById('lastName');
+  const fullName = document.getElementById('fullName');
   const regEmail = document.getElementById('regEmail');
   const regPassword = document.getElementById('regPassword');
   const phone = document.getElementById('phone');
@@ -38,6 +37,7 @@
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const PHONE_RE = /^[0-9\s-]{7,15}$/;
   const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+  const NAME_RE = /^[\p{L}\p{M}\s.'-]+$/u;
 
   function setError(input, message) {
     const field = input.closest('.field');
@@ -55,6 +55,13 @@
   function validateRequired(input, label) {
     if (!input.value.trim()) { setError(input, `${label} is required.`); return false; }
     clearError(input); return true;
+  }
+  function validateFullNameField() {
+    const v = fullName ? fullName.value.trim().replace(/\s+/g, ' ') : '';
+    if (!v) { setError(fullName, 'Full name is required.'); return false; }
+    if (v.length < 2 || v.length > 100) { setError(fullName, 'Full name must be between 2 and 100 characters.'); return false; }
+    if (/^\d+$/.test(v) || !NAME_RE.test(v)) { setError(fullName, 'Please enter a valid full name.'); return false; }
+    clearError(fullName); return true;
   }
   function validateEmailField() {
     const v = regEmail.value.trim();
@@ -93,10 +100,10 @@
     if (phone.value.trim()) validatePhoneField();
   });
 
-  [[firstName, 'First name'], [lastName, 'Last name']].forEach(([input, label]) => {
-    input.addEventListener('blur', () => validateRequired(input, label));
-    input.addEventListener('input', () => { if (input.closest('.field').classList.contains('has-error')) validateRequired(input, label); });
-  });
+  if (fullName) {
+    fullName.addEventListener('blur', validateFullNameField);
+    fullName.addEventListener('input', () => { if (fullName.closest('.field').classList.contains('has-error')) validateFullNameField(); });
+  }
   regEmail.addEventListener('blur', validateEmailField);
   regEmail.addEventListener('input', () => { if (regEmail.closest('.field').classList.contains('has-error')) validateEmailField(); });
   regPassword.addEventListener('blur', validatePasswordField);
@@ -189,8 +196,7 @@
   detailsForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const ok = [
-      validateRequired(firstName, 'First name'),
-      validateRequired(lastName, 'Last name'),
+      validateFullNameField(),
       validateEmailField(),
       validatePasswordField(),
       validatePhoneField(),
@@ -230,7 +236,14 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          firstName: firstName.value.trim(),
+          fullName: fullName.value.trim().replace(/\s+/g, ' '),
+          email: regEmail.value.trim(),
+          password: regPassword.value,
+          phone: `${countryCode.value}${phone.value.trim().replace(/[\s-]/g, '')}`,
+          dateOfBirth: dateOfBirthInput.value,
+          ageDeclarationAccepted: true
+        }),
+      });
           lastName: lastName.value.trim(),
           email: regEmail.value.trim(),
           password: regPassword.value,

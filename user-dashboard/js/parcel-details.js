@@ -506,22 +506,10 @@
        }
     }
 
-    // Location Change Request Card
+    // Location Change Request Card (removed as per requirement)
     const locationRequestCard = ui('locationRequestCard');
     if (locationRequestCard) {
-      const req = p.locationChangeRequest;
-      if (!isSender && req && req.status === 'pending') {
-        locationRequestCard.classList.remove('hidden');
-        ui('reqLocationType').textContent = req.type;
-        ui('reqLocationName').textContent = req.newLocation.name;
-        ui('reqLocationAddress').textContent = req.newLocation.formattedAddress;
-        ui('reqReasonBox').textContent = req.reason ? `"${req.reason}"` : 'No reason provided.';
-
-        ui('approveLocationBtn').onclick = () => handleLocationRequest('approve');
-        ui('declineLocationBtn').onclick = () => handleLocationRequest('decline');
-      } else {
-        locationRequestCard.classList.add('hidden');
-      }
+      locationRequestCard.classList.add('hidden');
     }
 
     // Cancellation Summary
